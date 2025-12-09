@@ -1,0 +1,267 @@
+@model GestãoCarros.Models.Dtos.VendaDto
+
+<div class="container mt-5">
+    <div class="row justify-content-center">
+        <div class="col-md-7">
+            <div class="card shadow-lg border-0">
+                <div class="card-header bg-primary text-white text-center">
+                    <h2 class="mb-0"><i class="fas fa-shopping-cart me-2"></i>Registrar Venda</h2>
+                    <p class="mb-0 small">Preencha os dados para registrar uma nova venda</p>
+                </div>
+                <div class="card-body p-4">
+                    <div id="alertContainer"></div>
+
+                    <div class="mb-3">
+                        <label for="veiculoId" class="form-label fw-bold"><i class="fas fa-car me-1"></i>Veículo <span class="text-danger">*</span></label>
+                        <select id="veiculoId" class="form-select">
+                            <option value="">Selecione...</option>
+                            @foreach (var v in ViewBag.Veiculos)
+                            {
+                                <option value="@v.VeiculoId">@v.Modelo - @v.AnoFabricacao</option>
+                            }
+                        </select>
+                        <div class="invalid-feedback" id="veiculoIdError"></div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="clienteNome" class="form-label fw-bold"><i class="fas fa-user me-1"></i>Nome do Cliente <span class="text-danger">*</span></label>
+                        <input id="clienteNome" class="form-control" maxlength="150" placeholder="Nome completo" />
+                        <div class="invalid-feedback" id="clienteNomeError"></div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="clienteCpf" class="form-label fw-bold"><i class="fas fa-id-card me-1"></i>CPF do Cliente <span class="text-danger">*</span></label>
+                        <input id="clienteCpf" class="form-control" placeholder="000.000.000-00" maxlength="14" />
+                        <div class="invalid-feedback" id="clienteCpfError"></div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="valorVenda" class="form-label fw-bold"><i class="fas fa-money-bill-wave me-1"></i>Valor da Venda <span class="text-danger">*</span></label>
+                        <input id="valorVenda" type="text" class="form-control" placeholder="R$ 0,00" />
+                        <div class="invalid-feedback" id="valorVendaError"></div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="usuarioId" class="form-label fw-bold"><i class="fas fa-user-tie me-1"></i>Vendedor <span class="text-danger">*</span></label>
+                        <select id="usuarioId" class="form-select">
+                            <option value="">Selecione...</option>
+                            @foreach (var u in ViewBag.Usuarios)
+                            {
+                                <option value="@u.Id">@u.Nome</option>
+                            }
+                        </select>
+                        <div class="invalid-feedback" id="usuarioIdError"></div>
+                    </div>
+
+                    <div class="d-flex gap-2 justify-content-end mt-4">
+                        <button id="btnSalvar" class="btn btn-success px-4">
+                            <i class="fas fa-save me-2"></i><span id="btnText">Salvar</span>
+                            <span id="btnSpinner" class="spinner-border spinner-border-sm d-none" role="status"></span>
+                        </button>
+                        <a href="/Venda" class="btn btn-outline-secondary px-4"><i class="fas fa-times me-2"></i>Cancelar</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+
+<script>
+    // Máscara para CPF
+    $("#clienteCpf").on("input", function () {
+        let value = $(this).val().replace(/\D/g, "");
+        if (value.length > 11) value = value.substring(0, 11);
+        
+        if (value.length > 9) {
+            value = value.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, "$1.$2.$3-$4");
+        } else if (value.length > 6) {
+            value = value.replace(/(\d{3})(\d{3})(\d{1,3})/, "$1.$2.$3");
+        } else if (value.length > 3) {
+            value = value.replace(/(\d{3})(\d{1,3})/, "$1.$2");
+        }
+        
+        $(this).val(value);
+    });
+
+    // Máscara para valor em reais
+    $("#valorVenda").on("input", function () {
+        let value = $(this).val().replace(/\D/g, "");
+        value = (parseInt(value) || 0) / 100;
+        $(this).val(value.toLocaleString("pt-BR", { style: "currency", currency: "BRL" }));
+    });
+
+    // Limpar erros ao digitar
+    $("input, select").on("input change", function () {
+        $(this).removeClass("is-invalid");
+        $("#" + $(this).attr("id") + "Error").text("");
+    });
+
+    // Função de validação
+    function validarFormulario() {
+        let valido = true;
+        
+        // Limpar erros anteriores
+        $(".form-control").removeClass("is-invalid");
+        $(".invalid-feedback").text("");
+
+        // Validar Veículo
+        if (!$("#veiculoId").val()) {
+            $("#veiculoId").addClass("is-invalid");
+            $("#veiculoIdError").text("Selecione um veículo");
+            valido = false;
+        }
+
+        // Validar Nome do Cliente
+        const nome = $("#clienteNome").val().trim();
+        if (!nome) {
+            $("#clienteNome").addClass("is-invalid");
+            $("#clienteNomeError").text("Nome do cliente é obrigatório");
+            valido = false;
+        } else if (nome.length < 3) {
+            $("#clienteNome").addClass("is-invalid");
+            $("#clienteNomeError").text("Nome deve ter pelo menos 3 caracteres");
+            valido = false;
+        }
+
+        // Validar CPF
+        const cpf = $("#clienteCpf").val().replace(/\D/g, "");
+        if (!cpf) {
+            $("#clienteCpf").addClass("is-invalid");
+            $("#clienteCpfError").text("CPF do cliente é obrigatório");
+            valido = false;
+        } else if (cpf.length !== 11) {
+            $("#clienteCpf").addClass("is-invalid");
+            $("#clienteCpfError").text("CPF deve ter 11 dígitos");
+            valido = false;
+        }
+
+        // Validar Valor da Venda
+        const valorStr = $("#valorVenda").val().replace(/[^\d,]/g, "").replace(",", ".");
+        const valor = parseFloat(valorStr);
+        if (!valorStr || isNaN(valor) || valor <= 0) {
+            $("#valorVenda").addClass("is-invalid");
+            $("#valorVendaError").text("Valor da venda deve ser maior que zero");
+            valido = false;
+        }
+
+        // Validar Vendedor
+        if (!$("#usuarioId").val()) {
+            $("#usuarioId").addClass("is-invalid");
+            $("#usuarioIdError").text("Selecione um vendedor");
+            valido = false;
+        }
+
+        return valido;
+    }
+
+    // Mostrar alerta
+    function mostrarAlerta(mensagem, tipo) {
+        const alertHtml = `
+            <div class="alert alert-${tipo} alert-dismissible fade show" role="alert">
+                ${mensagem}
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+        `;
+        $("#alertContainer").html(alertHtml);
+        
+        // Scroll para o topo
+        $("html, body").animate({ scrollTop: 0 }, 300);
+    }
+
+    // Evento de salvar
+    $("#btnSalvar").click(function () {
+        // Validar formulário
+        if (!validarFormulario()) {
+            mostrarAlerta("Por favor, corrija os erros antes de continuar.", "warning");
+            return;
+        }
+
+        // Desabilitar botão
+        $(this).prop("disabled", true);
+        $("#btnText").addClass("d-none");
+        $("#btnSpinner").removeClass("d-none");
+
+        // Preparar dados
+        const cpfLimpo = $("#clienteCpf").val().replace(/\D/g, "");
+        const valorLimpo = $("#valorVenda").val().replace(/[^\d,]/g, "").replace(",", ".");
+
+        const venda = {
+            veiculoId: $("#veiculoId").val(),
+            clienteNome: $("#clienteNome").val().trim(),
+            clienteCpf: cpfLimpo,
+            valorVenda: parseFloat(valorLimpo),
+            usuarioId: $("#usuarioId").val()
+        };
+
+        console.log("Enviando venda:", venda);
+
+        // Enviar requisição
+        $.ajax({
+            url: "/api/venda",
+            method: "POST",
+            contentType: "application/json",
+            data: JSON.stringify(venda),
+            success: function (res) {
+                console.log("Sucesso:", res);
+                mostrarAlerta("Venda registrada com sucesso!", "success");
+                
+                // Redirecionar após 1.5 segundos
+                setTimeout(function() {
+                    window.location.href = "/Venda";
+                }, 1500);
+            },
+            error: function (xhr, status, error) {
+                console.error("Erro:", xhr.responseText);
+                
+                let mensagemErro = "Erro ao registrar venda. ";
+                
+                if (xhr.responseJSON && xhr.responseJSON.errors) {
+                    // Erros de validação do ModelState
+                    const erros = xhr.responseJSON.errors;
+                    mensagemErro += Object.values(erros).flat().join("; ");
+                } else if (xhr.responseJSON && xhr.responseJSON.message) {
+                    mensagemErro += xhr.responseJSON.message;
+                } else if (xhr.responseText) {
+                    mensagemErro += xhr.responseText;
+                } else {
+                    mensagemErro += "Tente novamente.";
+                }
+                
+                mostrarAlerta(mensagemErro, "danger");
+                
+                // Reabilitar botão
+                $("#btnSalvar").prop("disabled", false);
+                $("#btnText").removeClass("d-none");
+                $("#btnSpinner").addClass("d-none");
+            }
+        });
+    });
+</script>
+
+<style>
+    .invalid-feedback {
+        display: block;
+    }
+    .form-control.is-invalid, .form-select.is-invalid {
+        border-color: #dc3545;
+    }
+    .text-danger {
+        color: #dc3545;
+    }
+    .card {
+        border-radius: 1rem;
+    }
+    .card-header {
+        border-radius: 1rem 1rem 0 0;
+    }
+    .btn-success {
+        font-weight: 600;
+        letter-spacing: 0.5px;
+    }
+    .btn-outline-secondary {
+        font-weight: 600;
+    }
+</style>

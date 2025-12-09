@@ -1,0 +1,57 @@
+@using GestãoCarros.Models.Dtos
+@model IEnumerable<GestãoCarros.Models.Dtos.VendaDto>
+@{
+    ViewData["Title"] = "Vendas";
+}
+<nav class="navbar navbar-expand-lg navbar-dark bg-gradient-primary shadow mb-4" style="background: linear-gradient(90deg, #007bff 0%, #00c6ff 100%);">
+    <div class="container-fluid">
+        <a class="navbar-brand fw-bold" href="/Home/Dashboard" style="font-size: 1.5rem; letter-spacing: 1px;">Gestão de Carros</a>
+        <ul class="navbar-nav me-auto mb-2 mb-lg-0 gap-2">
+            <li class="nav-item"><a class="nav-link btn btn-outline-light px-4 rounded-pill fw-semibold" href="/Home/Dashboard">Home</a></li>
+            <li class="nav-item"><a class="nav-link btn btn-outline-light px-4 rounded-pill fw-semibold active" href="/Venda">Vendas</a></li>
+        </ul>
+        <span class="navbar-text text-light fw-semibold ms-3">Vendas</span>
+    </div>
+</nav>
+<div class="container mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2 class="text-primary">Vendas da sua Concessionária</h2>
+        <a href="/Venda/Create" class="btn btn-success rounded-pill"><i class="bi bi-plus-circle"></i> Nova Venda</a>
+    </div>
+    <div class="card shadow-lg">
+        <div class="card-body">
+            <table class="table table-hover align-middle">
+                <thead class="table-primary">
+                    <tr>
+                        <th>Data</th>
+                        <th>Veículo</th>
+                        <th>Vendedor</th>
+                        <th>Cliente</th>
+                        <th>CPF</th>
+                        <th>Valor</th>
+                    </tr>
+                </thead>
+                <tbody>
+                @if (Model != null && Model.Any())
+                {
+                    foreach (VendaDto v in Model)
+                    {
+                        <tr>
+                            <td>@v.DataVenda.ToString("dd/MM/yyyy HH:mm")</td>
+                            <td>@v.VeiculoModelo</td>
+                            <td>@v.UsuarioNome</td>
+                            <td>@v.ClienteNome</td>
+                            <td>@v.ClienteCpf</td>
+                            <td>@v.ValorVenda.ToString("C")</td>
+                        </tr>
+                    }
+                }
+                else
+                {
+                    <tr><td colspan="6" class="text-center">Nenhuma venda registrada.</td></tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>

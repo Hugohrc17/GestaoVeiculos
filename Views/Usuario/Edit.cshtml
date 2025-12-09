@@ -1,0 +1,25 @@
+@model GestãoCarros.Models.Usuario
+@{
+    ViewData["Title"] = "Editar Usuário Interno";
+}
+<h2>Editar Usuário Interno</h2>
+<form asp-action="mvc/edit" method="post">
+    <input type="hidden" asp-for="Id" />
+    <div class="form-group">
+        <label asp-for="Nome"></label>
+        <input asp-for="Nome" class="form-control" />
+        <span asp-validation-for="Nome" class="text-danger"></span>
+    </div>
+    <div class="form-group">
+        <label asp-for="Email"></label>
+        <input asp-for="Email" class="form-control" />
+        <span asp-validation-for="Email" class="text-danger"></span>
+    </div>
+    <div class="form-group">
+        <label asp-for="Perfil">Perfil</label>
+        <input asp-for="Perfil" class="form-control" readonly />
+    </div>
+    <input type="hidden" asp-for="ConcessionariaId" />
+    <button type="submit" class="btn btn-primary">Salvar</button>
+    <a asp-action="Index" class="btn btn-secondary">Voltar</a>
+</form>

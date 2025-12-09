@@ -1,0 +1,168 @@
+@model GestãoCarros.Models.Dtos.VeiculoDto
+@{
+    ViewData["Title"] = "Editar Veículo";
+}
+
+<nav class="navbar navbar-expand-lg navbar-dark bg-gradient-primary shadow mb-4"
+    style="background: linear-gradient(90deg, #007bff 0%, #00c6ff 100%);">
+    <div class="container-fluid">
+        <a class="navbar-brand fw-bold" href="/Home/Dashboard" style="font-size: 1.5rem; letter-spacing: 1px;">Gestão de
+            Carros</a>
+        <ul class="navbar-nav me-auto mb-2 mb-lg-0 gap-2">
+            <li class="nav-item"><a class="nav-link btn btn-outline-light px-4 rounded-pill fw-semibold"
+                    href="/Home/Dashboard">Home</a></li>
+            <li class="nav-item"><a class="nav-link btn btn-outline-light px-4 rounded-pill fw-semibold active"
+                    href="/Veiculo">Veículos</a></li>
+        </ul>
+        <span class="navbar-text text-light fw-semibold ms-3">Editar Veículo</span>
+    </div>
+</nav>
+
+<div class="container mt-4">
+    <div class="card shadow-lg" style="max-width: 600px; margin: 0 auto;">
+        <div class="card-body">
+            <h3 class="text-primary mb-3">Editar Veículo</h3>
+
+            <form id="veiculoForm">
+                @Html.AntiForgeryToken()
+                <input type="hidden" asp-for="VeiculoId" />
+
+                <div class="mb-3">
+                    <label asp-for="Modelo" class="form-label">Modelo</label>
+                    <input asp-for="Modelo" class="form-control" id="Modelo" />
+                    <span asp-validation-for="Modelo" class="text-danger"></span>
+                </div>
+                <div class="mb-3">
+                    <label asp-for="AnoFabricacao" class="form-label">Ano Fabricação</label>
+                    <input asp-for="AnoFabricacao" class="form-control" id="AnoFabricacao" type="number" />
+                    <span asp-validation-for="AnoFabricacao" class="text-danger"></span>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Preço</label>
+                    <input id="PrecoDisplay" class="form-control" placeholder="R$ 0,00" />
+                    <input asp-for="Preco" type="hidden" id="Preco" />
+                    <span asp-validation-for="Preco" class="text-danger"></span>
+                </div>
+                <div class="mb-3">
+                    <label asp-for="FabricanteId" class="form-label">Fabricante</label>
+                    <select asp-for="FabricanteId" class="form-select" id="fabricanteSelect">
+                        <option value="">Carregando fabricantes...</option>
+                    </select>
+                    <span asp-validation-for="FabricanteId" class="text-danger"></span>
+                </div>
+                <div class="mb-3">
+                    <label asp-for="Tipo" class="form-label">Tipo</label>
+                    <select asp-for="Tipo" class="form-select" id="Tipo">
+                        <option value="">Selecione o tipo</option>
+                        <option value="0">Carro</option>
+                        <option value="1">Moto</option>
+                        <option value="2">Caminhão</option>
+                    </select>
+                    <span asp-validation-for="Tipo" class="text-danger"></span>
+                </div>
+                <div class="mb-3">
+                    <label asp-for="Descricao" class="form-label">Descrição</label>
+                    <textarea asp-for="Descricao" class="form-control" id="Descricao"></textarea>
+                    <span asp-validation-for="Descricao" class="text-danger"></span>
+                </div>
+
+                <button type="submit" class="btn btn-success rounded-pill w-100">Salvar Alterações</button>
+                <a href="/Veiculo" class="btn btn-secondary rounded-pill w-100 mt-2">Cancelar</a>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            // Não sobrescrever os campos Modelo, AnoFabricacao e Descricao via JS
+
+            // Preenche o campo de preço formatado
+            const precoHidden = document.getElementById('Preco');
+            const precoDisplay = document.getElementById('PrecoDisplay');
+            if (precoHidden && precoHidden.value) {
+                precoDisplay.value = Number(precoHidden.value).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+            }
+
+            // Carrega os fabricantes e pré-seleciona o correto
+            const fabricanteSelect = document.getElementById('fabricanteSelect');
+            const veiculoFabricanteId = '@Model.FabricanteId';
+
+            fetch('/Fabricante/obter-todos')
+                .then(response => response.json())
+                .then(fabricantes => {
+                    fabricanteSelect.innerHTML = '<option value="">Selecione um fabricante...</option>'; // Limpa opções
+                    fabricantes.forEach(fabricante => {
+                        const option = document.createElement('option');
+                        option.value = fabricante.fabricanteId;
+                        option.textContent = fabricante.nome;
+                        if (fabricante.fabricanteId === veiculoFabricanteId) {
+                            option.selected = true;
+                        }
+                        fabricanteSelect.appendChild(option);
+                    });
+                    // Preenche o campo Tipo após carregar fabricantes
+                    document.getElementById('Tipo').value = '@((int)Model.Tipo)';
+                })
+                .catch(error => console.error('Erro ao buscar fabricantes:', error));
+        });
+
+        // Envia o formulário com AJAX
+        document.getElementById('veiculoForm').addEventListener('submit', function (e) {
+            e.preventDefault();
+            const token = document.querySelector('input[name="__RequestVerificationToken"]').value;
+            const veiculoId = document.querySelector('input[name="VeiculoId"]').value;
+
+            const precoDisplay = document.getElementById('PrecoDisplay').value;
+            const precoNormalizado = precoDisplay.replace(/[R$\s]/g, '').replace(/\./g, '').replace(',', '.');
+
+            // Recupera o id da concessionária do token
+            function getConcessionariaIdFromToken() {
+                const jwt = localStorage.getItem('token');
+                if (!jwt) return null;
+                try {
+                    const payload = JSON.parse(atob(jwt.split('.')[1]));
+                    return payload.ConcessionariaId || payload.concessionariaId;
+                } catch {
+                    return null;
+                }
+            }
+
+            const data = {
+                VeiculoId: veiculoId,
+                Modelo: document.getElementById('Modelo').value,
+                AnoFabricacao: parseInt(document.getElementById('AnoFabricacao').value),
+                Preco: parseFloat(precoNormalizado),
+                FabricanteId: document.getElementById('fabricanteSelect').value,
+                Tipo: parseInt(document.getElementById('Tipo').value, 10),
+                Descricao: document.getElementById('Descricao').value,
+                ConcessionariaId: getConcessionariaIdFromToken()
+            };
+
+            fetch(`/Veiculo/Edit/${veiculoId}`, {
+                method: 'POST',
+                credentials: 'include',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'RequestVerificationToken': token
+                },
+                body: JSON.stringify(data)
+            })
+                .then(response => {
+                    if (response.ok) {
+                        window.location.href = '/Veiculo';
+                    } else {
+                        response.json().then(errors => {
+                            console.error('Erro de validação:', errors);
+                            alert('Erro ao atualizar o veículo. Verifique os campos.');
+                        });
+                    }
+                })
+                .catch(error => {
+                    console.error('Erro na requisição:', error);
+                    alert('Ocorreu um erro inesperado.');
+                });
+        });
+    </script>
+}

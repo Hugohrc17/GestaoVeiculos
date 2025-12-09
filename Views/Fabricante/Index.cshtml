@@ -1,0 +1,103 @@
+@model IEnumerable<GestãoCarros.Models.Dtos.FabricanteDto>
+@{
+    ViewData["Title"] = "Fabricantes";
+}
+<nav class="navbar navbar-expand-lg navbar-dark bg-gradient-primary shadow mb-4"
+    style="background: linear-gradient(90deg, #007bff 0%, #00c6ff 100%);">
+    <div class="container-fluid">
+        <a class="navbar-brand fw-bold" href="/Home/Dashboard" style="font-size: 1.5rem; letter-spacing: 1px;">Gestão de
+            Carros</a>
+        <ul class="navbar-nav me-auto mb-2 mb-lg-0 gap-2">
+            <li class="nav-item"><a class="nav-link btn btn-outline-light px-4 rounded-pill fw-semibold"
+                    href="/Home/Dashboard">Home</a></li>
+            <li class="nav-item"><a class="nav-link btn btn-outline-light px-4 rounded-pill fw-semibold active"
+                    href="/Fabricante">Fabricantes</a></li>
+        </ul>
+        <span class="navbar-text text-light fw-semibold ms-3">Fabricantes</span>
+    </div>
+</nav>
+
+<div class="container mt-4">
+    @if (TempData["Success"] != null)
+    {
+        <div class="alert alert-success">@TempData["Success"]</div>
+    }
+    @if (TempData["Error"] != null)
+    {
+        <div class="alert alert-danger">@TempData["Error"]</div>
+    }
+
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2 class="text-primary">Fabricantes</h2>
+        <a class="btn btn-success rounded-pill" href="/Fabricante/Create"><i class="bi bi-plus-circle"></i> Novo
+            Fabricante</a>
+    </div>
+
+    <form id="anti-forgery-form">
+        @Html.AntiForgeryToken()
+    </form>
+
+    <div class="card shadow-lg">
+        <div class="card-body">
+            <table class="table table-hover align-middle">
+                <thead class="table-primary">
+                    <tr>
+                        <th>Nome</th>
+                        <th>País</th>
+                        <th>Email</th>
+                        <th>Cidade</th>
+                        <th>Estado</th>
+                        <th>CEP</th>
+                        <th>Ações</th>
+                    </tr>
+                </thead>
+                <tbody id="fabricantes-tbody">
+                    <!-- Conteúdo será preenchido via AJAX -->
+                </tbody>
+            </table>
+        </div>
+        <script>
+            function carregarFabricantes() {
+                fetch('/Fabricante/obter-todos')
+                    .then(response => response.json())
+                    .then(data => {
+                        const tbody = document.getElementById('fabricantes-tbody');
+                        tbody.innerHTML = '';
+                        if (data && data.length > 0) {
+                            data.forEach(item => {
+                                tbody.innerHTML += `
+                                    <tr>
+                                        <td>${item.nome}</td>
+                                        <td>${item.paisOrigem}</td>
+                                        <td>${item.email}</td>
+                                        <td>${item.cidade}</td>
+                                        <td>${item.estado}</td>
+                                        <td>${item.cep}</td>
+                                        <td>
+                                            <a class='btn btn-warning btn-sm rounded-pill' href='/Fabricante/Edit/${item.fabricanteId}'><i class='bi bi-pencil'></i></a>
+                                            <button class='btn btn-danger btn-sm rounded-pill' onclick='excluirFabricante("${item.fabricanteId}")'><i class='bi bi-trash'></i></button>
+                                        </td>
+                                    </tr>
+                                `;
+                            });
+                        } else {
+                            tbody.innerHTML = `<tr><td colspan='7' class='text-center'>Nenhum fabricante cadastrado.</td></tr>`;
+                        }
+                    });
+            }
+
+            function excluirFabricante(id) {
+                if (!confirm('Confirma a exclusão do fabricante?')) return;
+                const token = document.querySelector('input[name="__RequestVerificationToken"]').value;
+                fetch(`/Fabricante/Delete/${id}`, {
+                    method: 'POST',
+                    headers: { 'RequestVerificationToken': token }
+                })
+                    .then(() => carregarFabricantes())
+                    .catch(err => alert('Erro ao excluir fabricante'));
+            }
+
+            document.addEventListener('DOMContentLoaded', carregarFabricantes);
+        </script>
+    </div>
+</div>

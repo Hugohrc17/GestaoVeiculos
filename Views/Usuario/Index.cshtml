@@ -1,0 +1,38 @@
+@model IEnumerable<GestãoCarros.Models.Usuario>
+@using GestãoCarros.Models.Enums
+@{
+    ViewData["Title"] = "Usuários Internos";
+    var isAdmin = User.IsInRole("Admin") || (User.Claims.FirstOrDefault(c => c.Type == "Perfil")?.Value == ((int)PerfilUsuario.Admin).ToString());
+}
+<h2>Usuários Internos</h2>
+@if (isAdmin)
+{
+    <a class="btn btn-success mb-2" href="/Usuario/Create">Cadastrar Usuário Interno</a>
+}
+<table class="table table-striped">
+    <thead>
+        <tr>
+            <th>Nome</th>
+            <th>Email</th>
+            <th>Perfil</th>
+            <th>Ações</th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var usuario in Model)
+        {
+            <tr>
+                <td>@usuario.Nome</td>
+                <td>@usuario.Email</td>
+                <td>@usuario.PerfilUsuario</td>
+                <td>
+                    <a class="btn btn-primary btn-sm" href="/Usuario/Edit/@usuario.Id">Editar</a>
+                    @if (isAdmin)
+                    {
+                        <a class="btn btn-danger btn-sm" href="/Usuario/Delete/@usuario.Id">Excluir</a>
+                    }
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>

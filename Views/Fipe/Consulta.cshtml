@@ -1,0 +1,81 @@
+@{
+    ViewData["Title"] = "Consulta FIPE";
+}
+
+<div class="container mt-5">
+    <div class="row justify-content-center">
+        <div class="col-md-7">
+            <div class="card shadow-lg border-0">
+                <div class="card-header bg-info text-white text-center">
+                    <h2 class="mb-0"><i class="bi bi-search me-2"></i>Consultar Preço FIPE</h2>
+                    <p class="mb-0 small">Consulte o preço de um veículo pelo código FIPE</p>
+                </div>
+                <div class="card-body p-4">
+                    <form id="fipePrecoForm">
+                        <div class="mb-3">
+                            <label for="codigoFipe" class="form-label fw-bold">Código FIPE</label>
+                            <input id="codigoFipe" class="form-control" maxlength="9" placeholder="Ex: 001004-9" />
+                            <div class="form-text">Digite o código FIPE do veículo (exemplo: 001004-9)</div>
+                        </div>
+                        <button type="submit" class="btn btn-info px-4"><i class="bi bi-search me-2"></i>Consultar</button>
+                    </form>
+                    <div id="resultadoPreco" class="mt-4"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<script>
+    $(document).ready(function() {
+        $("#fipePrecoForm").submit(function(e) {
+            e.preventDefault();
+            var codigo = $("#codigoFipe").val().trim();
+            if (!codigo.match(/^\d{6}-\d$/)) {
+                $("#resultadoPreco").html('<div class="alert alert-warning">Digite um código FIPE válido (ex: 001004-9).</div>');
+                return;
+            }
+            $("#resultadoPreco").html('<div class="text-center">Consultando preço...</div>');
+            $.ajax({
+                url: `https://brasilapi.com.br/api/fipe/preco/v1/${codigo}`,
+                method: 'GET',
+                success: function(data) {
+                    if (Array.isArray(data) && data.length > 0) {
+                        let v = data[0];
+                        let html = `<div class='alert alert-success'>
+                            <b>Marca:</b> ${v.marca}<br>
+                            <b>Modelo:</b> ${v.modelo}<br>
+                            <b>Ano Modelo:</b> ${v.anoModelo}<br>
+                            <b>Combustível:</b> ${v.combustivel}<br>
+                            <b>Valor:</b> ${v.valor}<br>
+                            <b>Mês Referência:</b> ${v.mesReferencia}<br>
+                            <b>Código FIPE:</b> ${v.codigoFipe}
+                        </div>`;
+                        $("#resultadoPreco").html(html);
+                    } else {
+                        $("#resultadoPreco").html('<div class="alert alert-danger">Veículo não encontrado para este código FIPE.</div>');
+                    }
+                },
+                error: function() {
+                    $("#resultadoPreco").html('<div class="alert alert-danger">Erro ao consultar preço FIPE.</div>');
+                }
+            });
+        });
+    });
+</script>
+
+<style>
+    .card { border-radius: 1rem; }
+    .card-header { border-radius: 1rem 1rem 0 0; }
+    .btn-info { font-weight: 600; letter-spacing: 0.5px; }
+</style>
+
+<!--
+Como usar esta tela FIPE:
+1. Digite o <b>Código FIPE</b> do veículo (exemplo: 001004-9).
+2. Clique em <b>Consultar</b> para ver o preço e detalhes do veículo.
+3. Os dados retornados incluem marca, modelo, ano, combustível, valor e mês de referência.
+
+Dica: O código FIPE pode ser obtido em consultas anteriores ou no site oficial da FIPE.
+-->

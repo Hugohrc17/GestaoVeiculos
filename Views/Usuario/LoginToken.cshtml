@@ -1,0 +1,159 @@
+@{
+    ViewData["Title"] = "Login com Token";
+}
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet" />
+<div class="container mt-5" style="max-width: 400px;">
+    <div class="card shadow">
+        <div class="card-body">
+            <h2 class="card-title text-center mb-4">Login</h2>
+            <form id="loginForm">
+                <div class="mb-3">
+                    <label for="Email" class="form-label">Email</label>
+                    <input type="email" id="Email" name="Email" class="form-control" required />
+                </div>
+                <div class="mb-3">
+                    <label for="Senha" class="form-label">Senha</label>
+                    <input type="password" id="Senha" name="Senha" class="form-control" required />
+                </div>
+                <button type="submit" class="btn btn-primary w-100">Entrar</button>
+            </form>
+            <div id="msg" class="mt-3"></div>
+            <hr>
+            <div class="text-center">
+                <span>Não tem conta?</span>
+                <a href="#" id="linkCadastro" class="btn btn-link">Cadastre-se</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="modalCadastro" tabindex="-1" aria-labelledby="modalCadastroLabel" aria-hidden="true">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="modalCadastroLabel">Cadastro de Concessionária e Usuário</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <form id="cadastroConcessionariaForm">
+          <h6 class="mb-2">Dados da Concessionária</h6>
+          <div class="mb-2">
+            <label for="ConcessionariaNome" class="form-label">Nome</label>
+            <input type="text" id="ConcessionariaNome" name="ConcessionariaNome" class="form-control" required />
+          </div>
+          <div class="mb-2">
+            <label for="ConcessionariaRua" class="form-label">Rua</label>
+            <input type="text" id="ConcessionariaRua" name="ConcessionariaRua" class="form-control" required />
+          </div>
+          <div class="mb-2">
+            <label for="ConcessionariaCidade" class="form-label">Cidade</label>
+            <input type="text" id="ConcessionariaCidade" name="ConcessionariaCidade" class="form-control" required />
+          </div>
+          <div class="mb-2">
+            <label for="ConcessionariaEstado" class="form-label">Estado</label>
+            <input type="text" id="ConcessionariaEstado" name="ConcessionariaEstado" class="form-control" required />
+          </div>
+          <div class="mb-2">
+            <label for="ConcessionariaCEP" class="form-label">CEP</label>
+            <input type="text" id="ConcessionariaCEP" name="ConcessionariaCEP" class="form-control" required />
+          </div>
+          <hr>
+          <h6 class="mb-2">Dados do Usuário</h6>
+          <div class="mb-2">
+            <label for="CadastroEmail" class="form-label">Email</label>
+            <input type="email" id="CadastroEmail" name="CadastroEmail" class="form-control" required />
+          </div>
+          <div class="mb-2">
+            <label for="CadastroSenha" class="form-label">Senha</label>
+            <input type="password" id="CadastroSenha" name="CadastroSenha" class="form-control" required />
+          </div>
+          <div class="mb-2">
+            <label for="CadastroNome" class="form-label">Nome</label>
+            <input type="text" id="CadastroNome" name="CadastroNome" class="form-control" required />
+          </div>
+          <button type="submit" class="btn btn-success w-100">Cadastrar</button>
+        </form>
+        <div id="cadastroMsg" class="mt-3"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script src="/js/loginToken.js"></script>
+<script>
+    $(document).ready(function() {
+        loginComToken();
+        $('#linkCadastro').click(function(e) {
+            e.preventDefault();
+            $('#modalCadastro').modal('show');
+        });
+        $('#cadastroConcessionariaForm').submit(function(e) {
+            e.preventDefault();
+            $('#cadastroMsg').html('');
+            // validacao de senha
+            var senha = $('#CadastroSenha').val();
+            if (!senha || senha.length < 6 || !/[a-z]/.test(senha)) {
+                $('#cadastroMsg').html('<span class="text-danger">A senha deve ter ao menos 6 caracteres e uma letra minúscula.</span>');
+                return;
+            }
+            // cadastro concessionaria
+            $.ajax({
+                url: '/api/concessionaria',
+                type: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify({
+                    nome: $('#ConcessionariaNome').val(),
+                    rua: $('#ConcessionariaRua').val(),
+                    cidade: $('#ConcessionariaCidade').val(),
+                    estado: $('#ConcessionariaEstado').val(),
+                    cep: $('#ConcessionariaCEP').val()
+                }),
+                success: function(concessionaria) {
+          
+                    var usuarioPayload = {
+                        email: $('#CadastroEmail').val(),
+                        senha: $('#CadastroSenha').val(),
+                        nome: $('#CadastroNome').val(),
+                        ConcessionariaId: concessionaria.id || concessionaria.concessionariaId || concessionaria.Id || concessionaria.ConcessionariaId
+                    };
+                  
+                    $.ajax({
+                        url: '/api/usuario/criar-usuario',
+                        type: 'POST',
+                        contentType: 'application/json',
+                        data: JSON.stringify(usuarioPayload),
+                        success: function(resp) {
+                            $('#cadastroMsg').html('<span class="text-success">Cadastro realizado com sucesso!</span>');
+                            setTimeout(function() {
+                                $('#modalCadastro').modal('hide');
+                                $('#msg').html('<span class="text-success">Cadastro realizado! Faça login.</span>');
+                            }, 1200);
+                        },
+                        error: function(xhr) {
+                            let msg = 'Erro ao cadastrar usuário!';
+                            if(xhr.responseText) {
+                                try {
+                                    const resp = JSON.parse(xhr.responseText);
+                                    msg = resp || msg;
+                                } catch {}
+                            }
+                            $('#cadastroMsg').html('<span class="text-danger">' + msg + '</span>');
+                        }
+                    });
+                },
+                error: function(xhr) {
+                    let msg = 'Erro ao cadastrar concessionária!';
+                    if(xhr.responseText) {
+                        try {
+                            const resp = JSON.parse(xhr.responseText);
+                            msg = resp || msg;
+                        } catch {}
+                    }
+                    $('#cadastroMsg').html('<span class="text-danger">' + msg + '</span>');
+                }
+            });
+        });
+    });
+</script>

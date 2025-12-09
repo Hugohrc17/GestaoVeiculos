@@ -1,0 +1,57 @@
+@model GestãoCarros.Models.Dtos.FabricanteDto
+@{
+    ViewData["Title"] = "Excluir Fabricante";
+}
+<h2>Excluir Fabricante</h2>
+<div class="alert alert-danger">Tem certeza que deseja excluir o fabricante <strong>@Model.Nome</strong>?</div>
+<form id="deleteFabricanteForm">
+    <input type="hidden" asp-for="FabricanteId" id="FabricanteId" />
+    <div class="mb-3">
+        <label asp-for="Nome" class="form-label">Nome</label>
+        <input asp-for="Nome" class="form-control" readonly />
+    </div>
+    <div class="mb-3">
+        <label asp-for="PaisOrigem" class="form-label">País de Origem</label>
+        <input asp-for="PaisOrigem" class="form-control" readonly />
+    </div>
+    <div class="mb-3">
+        <label asp-for="Email" class="form-label">Email</label>
+        <input asp-for="Email" class="form-control" readonly />
+    </div>
+    <div class="mb-3">
+        <label asp-for="CEP" class="form-label">CEP</label>
+        <input asp-for="CEP" class="form-control" readonly />
+    </div>
+    <div class="mb-3">
+        <label asp-for="Rua" class="form-label">Endereço</label>
+        <input asp-for="Rua" class="form-control" readonly />
+    </div>
+    <div class="mb-3">
+        <label asp-for="Cidade" class="form-label">Cidade</label>
+        <input asp-for="Cidade" class="form-control" readonly />
+    </div>
+    <div class="mb-3">
+        <label asp-for="Estado" class="form-label">Estado</label>
+        <input asp-for="Estado" class="form-control" readonly />
+    </div>
+    <button type="submit" class="btn btn-danger">Excluir</button>
+    <a href="/Fabricante" class="btn btn-secondary">Cancelar</a>
+</form>
+<script>
+    document.getElementById('deleteFabricanteForm').addEventListener('submit', function (e) {
+        e.preventDefault();
+        const id = document.getElementById('FabricanteId').value;
+        const token = document.querySelector('input[name="__RequestVerificationToken"]').value;
+        fetch(`/Fabricante/Delete/${id}`, {
+            method: 'POST',
+            headers: { 'RequestVerificationToken': token }
+        })
+        .then(response => {
+            if (response.ok) {
+                window.location.href = '/Fabricante';
+            } else {
+                alert('Erro ao excluir fabricante.');
+            }
+        });
+    });
+</script>

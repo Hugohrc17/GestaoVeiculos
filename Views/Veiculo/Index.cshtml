@@ -1,0 +1,101 @@
+@model IEnumerable<GestãoCarros.Models.Dtos.VeiculoDto>
+@{
+    ViewData["Title"] = "Veículos";
+}
+<nav class="navbar navbar-expand-lg navbar-dark bg-gradient-primary shadow mb-4"
+    style="background: linear-gradient(90deg, #007bff 0%, #00c6ff 100%);">
+    <div class="container-fluid">
+        <a class="navbar-brand fw-bold" href="/Home/Dashboard" style="font-size: 1.5rem; letter-spacing: 1px;">Gestão de
+            Carros</a>
+        <ul class="navbar-nav me-auto mb-2 mb-lg-0 gap-2">
+            <li class="nav-item"><a class="nav-link btn btn-outline-light px-4 rounded-pill fw-semibold"
+                    href="/Home/Dashboard">Home</a></li>
+            <li class="nav-item"><a class="nav-link btn btn-outline-light px-4 rounded-pill fw-semibold active"
+                    href="/Veiculo">Veículos</a></li>
+        </ul>
+        <span class="navbar-text text-light fw-semibold ms-3">Meus Veículos</span>
+    </div>
+</nav>
+<div class="container mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2 class="text-primary">Veículos da sua Concessionária</h2>
+        <a href="/Veiculo/Create" class="btn btn-success rounded-pill"><i class="bi bi-plus-circle"></i> Novo
+            Veículo</a>
+    </div>
+    <div class="card shadow-lg">
+        <div class="card-body">
+            <table class="table table-hover align-middle">
+                <thead class="table-primary">
+                    <tr>
+                        <th>Modelo</th>
+                        <th>Ano</th>
+                        <th>Preço</th>
+                        <th>Fabricante</th>
+                        <th>Tipo</th>
+                        <th>Descrição</th>
+                        <th>Ações</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (Model != null && Model.Any())
+                    {
+                        foreach (var v in Model)
+                        {
+                            <tr>
+                                <td>@v.Modelo</td>
+                                <td>@v.AnoFabricacao</td>
+                                <td>@v.Preco.ToString("C")</td>
+                                <td>@v.FabricanteNome</td>
+                                <td>@v.TipoNome</td>
+                                <td>@v.Descricao</td>
+                                <td>
+                                    <a href="/Veiculo/Edit/@v.VeiculoId" class="btn btn-warning btn-sm rounded-pill"><i
+                                        class="bi bi-pencil"></i></a>
+                                        <button class="btn btn-danger btn-sm rounded-pill excluir-veiculo" data-id="@v.VeiculoId" type="button"><i class="bi bi-trash"></i></button>
+                                </td>
+                            </tr>
+                        }
+                    }
+                    else
+                    {
+                        <tr>
+                            <td colspan="7" class="text-center">Nenhum veículo cadastrado.</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+                <div id="msgExclusao" class="alert alert-success d-none position-fixed top-0 end-0 m-4" style="z-index:9999;">Veículo excluído com sucesso!</div>
+
+                <script>
+                    document.addEventListener('DOMContentLoaded', function () {
+                        document.querySelectorAll('.excluir-veiculo').forEach(function (btn) {
+                            btn.addEventListener('click', function () {
+                                const id = btn.getAttribute('data-id');
+                                if (!id) return;
+                                btn.disabled = true;
+                                fetch(`/Veiculo/Delete/${id}`, {
+                                    method: 'POST',
+                                    headers: { 'Content-Type': 'application/json' }
+                                })
+                                .then(response => {
+                                    if (response.ok) {
+                                        btn.closest('tr').remove();
+                                        const msg = document.getElementById('msgExclusao');
+                                        msg.classList.remove('d-none');
+                                        setTimeout(() => msg.classList.add('d-none'), 2500);
+                                    } else {
+                                        alert('Erro ao excluir o veículo.');
+                                        btn.disabled = false;
+                                    }
+                                })
+                                .catch(() => {
+                                    alert('Erro ao excluir o veículo.');
+                                    btn.disabled = false;
+                                });
+                            });
+                        });
+                    });
+                </script>
+        </div>
+    </div>
+</div>

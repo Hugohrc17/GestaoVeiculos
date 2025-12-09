@@ -1,0 +1,160 @@
+@model GestãoCarros.Models.Dtos.VeiculoDto
+@{
+    ViewData["Title"] = "Novo Veículo";
+}
+<nav class="navbar navbar-expand-lg navbar-dark bg-gradient-primary shadow mb-4"
+    style="background: linear-gradient(90deg, #007bff 0%, #00c6ff 100%);">
+    <div class="container-fluid">
+        <a class="navbar-brand fw-bold" href="/Home/Dashboard" style="font-size: 1.5rem; letter-spacing: 1px;">Gestão de
+            Carros</a>
+        <ul class="navbar-nav me-auto mb-2 mb-lg-0 gap-2">
+            <li class="nav-item"><a class="nav-link btn btn-outline-light px-4 rounded-pill fw-semibold"
+                    href="/Home/Dashboard">Home</a></li>
+            <li class="nav-item"><a class="nav-link btn btn-outline-light px-4 rounded-pill fw-semibold active"
+                    href="/Veiculo">Veículos</a></li>
+        </ul>
+        <span class="navbar-text text-light fw-semibold ms-3">Novo Veículo</span>
+    </div>
+</nav>
+<div class="container mt-4">
+    <div class="card shadow-lg" style="max-width: 600px; margin: 0 auto;">
+        <div class="card-body">
+            <h3 class="text-primary mb-3">Cadastrar Veículo</h3>
+            <form id="veiculoForm">
+                @Html.AntiForgeryToken()
+                <div class="mb-3">
+                    <label asp-for="Modelo" class="form-label">Modelo <span class="text-danger">*</span></label>
+                    <div class="input-group">
+                        <span class="input-group-text"><i class="bi bi-tag-fill"></i></span>
+                        <input asp-for="Modelo" class="form-control" id="Modelo" />
+                    </div>
+                    <span asp-validation-for="Modelo" class="text-danger"></span>
+                </div>
+                <div class="mb-3">
+                    <label asp-for="AnoFabricacao" class="form-label">Ano Fabricação <span class="text-danger">*</span></label>
+                    <div class="input-group">
+                        <span class="input-group-text"><i class="bi bi-calendar-event-fill"></i></span>
+                        <input asp-for="AnoFabricacao" class="form-control" id="AnoFabricacao" type="number" />
+                    </div>
+                    <span asp-validation-for="AnoFabricacao" class="text-danger"></span>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Preço <span class="text-danger">*</span></label>
+                    <div class="input-group">
+                        <span class="input-group-text"><i class="bi bi-currency-dollar"></i></span>
+                        <input id="PrecoDisplay" class="form-control" placeholder="R$ 0,00" />
+                    </div>
+                    <input asp-for="Preco" type="hidden" id="Preco" />
+                    <span asp-validation-for="Preco" class="text-danger"></span>
+                </div>
+                <div class="mb-3">
+                    <label asp-for="FabricanteId" class="form-label">Fabricante <span class="text-danger">*</span></label>
+                    <div class="input-group">
+                        <span class="input-group-text"><i class="bi bi-building-fill"></i></span>
+                        <select asp-for="FabricanteId" class="form-select" id="fabricanteSelect">
+                            <option value="">Selecione um fabricante...</option>
+                        </select>
+                    </div>
+                    <span asp-validation-for="FabricanteId" class="text-danger"></span>
+                </div>
+                <div class="mb-3">
+                    <label asp-for="Tipo" class="form-label">Tipo <span class="text-danger">*</span></label>
+                    <div class="input-group">
+                        <span class="input-group-text"><i class="bi bi-car-front-fill"></i></span>
+                        <select asp-for="Tipo" class="form-select" id="Tipo">
+                            <option value="">Selecione o tipo</option>
+                            <option value="0">Carro</option>
+                            <option value="1">Moto</option>
+                            <option value="2">Caminhão</option>
+                        </select>
+                    </div>
+                    <span asp-validation-for="Tipo" class="text-danger"></span>
+                </div>
+                <div class="mb-3">
+                    <label asp-for="Descricao" class="form-label">Descrição</label>
+                    <div class="input-group">
+                        <span class="input-group-text"><i class="bi bi-card-text"></i></span>
+                        <textarea asp-for="Descricao" class="form-control" id="Descricao"></textarea>
+                    </div>
+                    <span asp-validation-for="Descricao" class="text-danger"></span>
+                </div>
+                <button type="submit" class="btn btn-success rounded-pill w-100">Salvar</button>
+                <a href="/Veiculo" class="btn btn-secondary rounded-pill w-100 mt-2">Cancelar</a>
+            </form>
+        </div>
+    </div>
+</div>
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        function getConcessionariaIdFromToken() {
+            const jwt = localStorage.getItem('token');
+            if (!jwt) return null;
+            try {
+                const payload = JSON.parse(atob(jwt.split('.')[1]));
+                return payload.ConcessionariaId || payload.concessionariaId;
+            } catch {
+                return null;
+            }
+        }
+
+        document.getElementById('veiculoForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            document.getElementById('Preco').value = document.getElementById('PrecoDisplay').value.replace(",", ".");
+
+            const token = document.querySelector('input[name="__RequestVerificationToken"]').value;
+            const concessionariaId = getConcessionariaIdFromToken();
+
+            const data = {
+                modelo: document.getElementById('Modelo').value,
+                anoFabricacao: parseInt(document.getElementById('AnoFabricacao').value),
+                preco: parseFloat(document.getElementById('Preco').value),
+                fabricanteId: document.getElementById('fabricanteSelect').value,
+                tipo: parseInt(document.getElementById('Tipo').value, 10),
+                descricao: document.getElementById('Descricao').value,
+                concessionariaId: concessionariaId
+            };
+
+            fetch('/Veiculo/Create', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'RequestVerificationToken': token
+                },
+                body: JSON.stringify(data)
+            })
+                .then(async response => {
+                    if (!response.ok) {
+                        const text = await response.text();
+                        console.error(text);
+                        alert("Erro ao cadastrar");
+                        return;
+                    }
+                    window.location.href = '/Veiculo';
+                })
+                .catch(err => console.error(err));
+        });
+        document.addEventListener('DOMContentLoaded', function () {
+            const fabricanteSelect = document.getElementById('fabricanteSelect');
+
+            fetch('/Fabricante/obter-todos')
+                .then(response => {
+                    if (!response.ok) {
+                        throw new Error('Falha ao carregar fabricantes.');
+                    }
+                    return response.json();
+                })
+                .then(fabricantes => {
+                    fabricantes.forEach(fabricante => {
+                        const option = document.createElement('option');
+                        option.value = fabricante.fabricanteId;
+                        option.textContent = fabricante.nome;
+                        fabricanteSelect.appendChild(option);
+                    });
+                })
+                .catch(error => {
+                    console.error('Erro ao buscar fabricantes:', error);
+                });
+        });
+    </script>
+}
